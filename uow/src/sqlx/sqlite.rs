@@ -105,7 +105,14 @@ impl TxManager for SqliteTxManager {
                 uow.reset_pragma()
                     .await
                     .map_err(TransactionError::RollbackFailed)?;
-                if let Err(e) = uow.rollback().await {
+                
+                // We don't do `uow.rollback().await;` because sqlite transaction manager returns Ok() on failed rollback.
+                // This behaviour doesn't match our contract, we need to explicitly return rollback failure to the caller.
+                let r = sqlx::query("ROLLBACK")
+                    .execute(uow.tx_mut().as_mut())
+                    .await;
+                
+                if let Err(e) = r {
                     return Err(TransactionError::RollbackFailed(e));
                 }
                 Ok(Err(err))
@@ -692,6 +699,8 @@ mod tests {
                     (uow, Err::<(), &str>("intentional"))
                 })
                 .await;
+
+            println!("{:?}", result);
 
             assert!(matches!(result, Err(TransactionError::RollbackFailed(_))));
         }
