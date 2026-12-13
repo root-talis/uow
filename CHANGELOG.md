@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.2
+
+Minor release:
+  - fixed autotests and crates.io publication issues
+  - updated dependencies
+
 ## v0.0.1
 
 Initial release:
