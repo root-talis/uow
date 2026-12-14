@@ -1,3 +1,5 @@
+use core::fmt;
+
 use async_trait::async_trait;
 use sqlx::{PgPool, Postgres, Transaction};
 
@@ -109,6 +111,15 @@ impl TxManager for PostgresTxManager {
 
     fn isolated_at(&self, level: IsolationLevel) -> impl IsolationLevelSelector<Self> {
         PostgresIsolationLevelSelector::new(self.clone(), level)
+    }
+}
+
+impl fmt::Debug for PostgresTxManager {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PostgresTxManager")
+            .field("pool", &self.pool)
+            .field("isolation_level", &self.isolation_level)
+            .finish_non_exhaustive() 
     }
 }
 

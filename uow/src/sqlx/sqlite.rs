@@ -1,3 +1,5 @@
+use core::fmt;
+
 use async_trait::async_trait;
 use sqlx::{Sqlite, SqlitePool, Transaction};
 
@@ -25,8 +27,14 @@ impl SqliteUoW {
         self.tx.commit().await
     }
 
-    async fn rollback(self) -> Result<(), sqlx::Error> {
-        self.tx.rollback().await
+    async fn rollback(mut self) -> Result<(), sqlx::Error> {
+        // We don't do `self.tx.rollback()` because sqlite transaction manager returns Ok() on failed rollback.
+        // This behaviour doesn't match our contract, we need to explicitly return rollback failure to the caller.
+        sqlx::query("ROLLBACK")
+            .execute(self.tx.as_mut())
+            .await?;
+
+        Ok(())
     }
 
     async fn reset_pragma(&mut self) -> Result<(), sqlx::Error> {
@@ -106,13 +114,7 @@ impl TxManager for SqliteTxManager {
                     .await
                     .map_err(TransactionError::RollbackFailed)?;
                 
-                // We don't do `uow.rollback().await;` because sqlite transaction manager returns Ok() on failed rollback.
-                // This behaviour doesn't match our contract, we need to explicitly return rollback failure to the caller.
-                let r = sqlx::query("ROLLBACK")
-                    .execute(uow.tx_mut().as_mut())
-                    .await;
-                
-                if let Err(e) = r {
+                if let Err(e) = uow.rollback().await {
                     return Err(TransactionError::RollbackFailed(e));
                 }
                 Ok(Err(err))
@@ -122,6 +124,15 @@ impl TxManager for SqliteTxManager {
 
     fn isolated_at(&self, level: IsolationLevel) -> impl IsolationLevelSelector<Self> {
         SqliteIsolationLevelSelector::new(self.clone(), level)
+    }
+}
+
+impl fmt::Debug for SqliteTxManager {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SqliteTxManager")
+            .field("pool", &self.pool)
+            .field("isolation_level", &self.isolation_level)
+            .finish_non_exhaustive() 
     }
 }
 

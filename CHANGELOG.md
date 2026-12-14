@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.0.3
+
+Implemented `fmt::Debug` for `TxManager` to support tracing `#[instrument]`.
+
+Moved explicit `sqlx::query("ROLLBACK")` from `SqliteTxManager::transaction` into `UoW::rollback`.
+
 ## v0.0.2
 
 Minor release:

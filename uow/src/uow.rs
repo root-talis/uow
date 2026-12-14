@@ -1,3 +1,5 @@
+use std::fmt::Debug;
+
 use async_trait::async_trait;
 use thiserror::Error;
 
@@ -15,7 +17,7 @@ pub trait UoW: Send {
 /// Trait for a Transaction manager.
 /// Allows different data source backends to be plugged in.
 #[async_trait]
-pub trait TxManager: Clone + Send + Sync {
+pub trait TxManager: Clone + Send + Sync + Debug {
     /// The type of Unit of Work this manager creates.
     type UoW: UoW;
 
